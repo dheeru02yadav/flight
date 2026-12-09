@@ -10,6 +10,9 @@ import Mountains from './Mountains'
 import Clouds from './Clouds'
 import Wind from './Wind'
 import Hud from './Hud'
+import Trails from './Trails'
+import AirCurrents from './AirCurrents'
+import Birds from './Birds'
 
 // runs first every frame: smooth scroll + pointer
 function Driver() {
@@ -42,6 +45,9 @@ export default function Scene() {
       <Mountains />
       <Clouds />
       <Wind />
+      <AirCurrents />
+      <Trails />
+      <Birds />
       <Hud />
     </Canvas>
   )

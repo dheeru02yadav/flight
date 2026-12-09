@@ -7,9 +7,9 @@ import { GROUND_Y } from './flightSim'
 
 const CHAPTERS = [
   ['hero', 'Prologue'], ['unfold', 'The sheet'], ['fold', 'Fold'], ['turn', 'Fold'], ['takeoff', 'Takeoff'],
-  ['glide', 'Glide'], ['sunset', 'Above'], ['landing', 'Home'], ['end', 'Home'],
+  ['glide', 'Glide'], ['sunset', 'Above'], ['night', 'Night'], ['landing', 'Home'], ['end', 'Home'],
 ]
-const NUM = { Prologue: 1, 'The sheet': 2, Fold: 2, Takeoff: 3, Glide: 4, Above: 5, Home: 6 }
+const NUM = { Prologue: 1, 'The sheet': 2, Fold: 2, Takeoff: 3, Glide: 4, Above: 5, Night: 6, Home: 7 }
 
 // writes the editorial HUD straight to the DOM from the render loop
 export default function Hud() {
@@ -28,16 +28,17 @@ export default function Hud() {
     if (name !== L.ch && ui.chapter) {
       L.ch = name
       ui.chapter.textContent = name
-      ui.count.textContent = `0${NUM[name]} / 06`
+      ui.count.textContent = `0${NUM[name]} / 07`
+      if (ui.cursorLabel) ui.cursorLabel.textContent = name === 'Prologue' ? 'DRAG · CLICK' : ['Takeoff', 'Glide', 'Above', 'Night'].includes(name) ? 'CLICK · GUST' : ''
     }
     if (ui.stats && L.stats++ % 6 === 0) {
-      const flying = p > CH.takeoff[0] + 0.01 && p < 0.95
+      const flying = p > CH.takeoff[0] + 0.01 && p < CH.landing[1]
       ui.stats.style.opacity = flying ? 1 : 0
       if (flying) {
         const alt = ((pose.pos.y - GROUND_Y) * 1.0).toFixed(1)
         const spd = pose.speed.toFixed(1)
         const w = pose.wind
-        const zone = w.y > 1.4 ? 'rising air' : Math.abs(w.x) > 0.8 ? 'side wind' : pose.gust > 0.5 ? 'thermals' : 'calm'
+        const zone = pose.boost > 0.3 ? 'gust' : w.y > 1.4 ? 'rising air' : Math.abs(w.x) > 0.8 ? 'side wind' : pose.gust > 0.5 ? 'thermals' : 'calm'
         ui.stats.textContent = `ALT ${alt}  ·  SPEED ${spd}  ·  WIND ${zone.toUpperCase()}`
       }
     }
@@ -50,7 +51,8 @@ export default function Hud() {
         ui.steps.style.opacity = step >= 0 && step < 9 ? 1 : 0
       }
     }
-    const end = p > 0.955 ? 1 : 0
+    if (ui.bar) ui.bar.style.transform = `scaleX(${p.toFixed(4)})`
+    const end = p > CH.end[0] + 0.015 ? 1 : 0
     if (end !== L.end && ui.cue) {
       L.end = end
       ui.cue.style.opacity = end ? 0 : 1

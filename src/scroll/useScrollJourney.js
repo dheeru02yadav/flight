@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { state } from '../lib/journey'
+import { state, CH } from '../lib/journey'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -27,23 +27,44 @@ export function useScrollJourney() {
         scrollTrigger: { trigger: '#track', start: 'top top', end: 'bottom bottom', scrub: 0.6 },
       })
       tl.set({}, {}, 1) // timeline length = 1
-      const show = (el, a, b, from = { y: 30 }) =>
-        tl.fromTo(el, { autoAlpha: 0, filter: 'blur(8px)', ...from }, { autoAlpha: 1, filter: 'blur(0px)', y: 0, x: 0, duration: b - a, ease: 'power2.out' }, a)
-      const hide = (el, a, b, to = { y: -30 }) =>
-        tl.fromTo(el, { autoAlpha: 1, filter: 'blur(0px)', y: 0, x: 0 }, { autoAlpha: 0, filter: 'blur(8px)', ...to, duration: b - a, ease: 'power2.in', immediateRender: false }, a)
 
-      hide(q('hero'), 0.02, 0.06, { y: -50 })
-      hide(q('mouse'), 0.0, 0.025, { y: 10 })
-      show(q('fold'), 0.125, 0.15)
-      hide(q('fold'), 0.39, 0.415)
-      show(q('takeoff'), 0.445, 0.47, { x: -30 })
-      hide(q('takeoff'), 0.53, 0.55)
-      show(q('glide'), 0.575, 0.6, { x: -30 })
-      hide(q('glide'), 0.665, 0.685)
-      show(q('sunset'), 0.715, 0.74, { x: -30 })
-      hide(q('sunset'), 0.795, 0.815)
-      show(q('landing'), 0.885, 0.915)
-      ;['end1', 'end2', 'end3', 'end4'].forEach((k, i) => show(q(k), 0.94 + i * 0.012, 0.965 + i * 0.012, { y: 14 }))
+      // a chapter title types itself in from below, letter by letter
+      const enter = (sec, a, b) => {
+        const chars = sec.querySelectorAll('.c')
+        const d = b - a
+        tl.fromTo(sec, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.0005 }, a)
+        tl.fromTo(chars, { yPercent: 115, rotate: 7, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: d * 0.55, stagger: (d * 0.45) / Math.max(chars.length, 1), ease: 'power3.out' }, a)
+        const num = sec.querySelector('.num')
+        if (num) tl.fromTo(num, { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: d, ease: 'power2.out' }, a)
+        const cap = sec.querySelector(':scope > .cap')
+        if (cap) tl.fromTo(cap, { opacity: 0, y: 24, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: d * 0.6, ease: 'power2.out' }, a + d * 0.45)
+      }
+      const leave = (sec, a, b) => {
+        const chars = sec.querySelectorAll('.c')
+        const d = b - a
+        tl.fromTo(chars, { yPercent: 0, opacity: 1 }, { yPercent: -115, opacity: 0, duration: d * 0.6, stagger: (d * 0.4) / Math.max(chars.length, 1), ease: 'power2.in', immediateRender: false }, a)
+        const num = sec.querySelector('.num')
+        if (num) tl.fromTo(num, { opacity: 1, x: 0 }, { opacity: 0, x: 80, duration: d, ease: 'power2.in', immediateRender: false }, a)
+        const cap = sec.querySelector(':scope > .cap')
+        if (cap) tl.fromTo(cap, { opacity: 1, y: 0 }, { opacity: 0, y: -16, duration: d * 0.5, immediateRender: false }, a)
+        tl.fromTo(sec, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.0005, immediateRender: false }, b)
+      }
+
+      tl.fromTo(q('hero'), { autoAlpha: 1, y: 0, filter: 'blur(0px)' }, { autoAlpha: 0, y: -60, filter: 'blur(10px)', duration: 0.022, ease: 'power2.in', immediateRender: false }, 0.012)
+      tl.fromTo(q('mouse'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.012, immediateRender: false }, 0)
+      enter(q('fold'), CH.unfold[1] - 0.003, CH.fold[0] + 0.01)
+      leave(q('fold'), CH.turn[0] + 0.012, CH.turn[1] - 0.002)
+      const ch = [
+        ['takeoff', CH.takeoff], ['glide', CH.glide], ['sunset', CH.sunset], ['night', CH.night],
+      ]
+      ch.forEach(([id, [a, b]]) => {
+        const late = id === 'takeoff' ? 0.035 : 0.018
+        enter(q(id), a + late, a + late + 0.024)
+        leave(q(id), b - 0.03, b - 0.008)
+      })
+      enter(q('landing'), 0.885, 0.915)
+      ;['end1', 'end2', 'end3', 'end4'].forEach((k, i) =>
+        tl.fromTo(q(k), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.02, ease: 'power2.out' }, CH.end[0] + 0.002 + i * 0.008))
     })
     return () => ctx.revert()
   }, [])

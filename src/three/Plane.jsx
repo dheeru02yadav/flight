@@ -6,6 +6,7 @@ import { makePaperTextures } from './paperTexture'
 import { updatePose, makeDeformer, pose, PLANE_SCALE } from './director'
 import { state } from '../lib/journey'
 import { flight } from './director'
+import FlowLines from './FlowLines'
 
 export default function Plane() {
   const group = useRef()
@@ -36,9 +37,10 @@ export default function Plane() {
   useEffect(() => { window.__pose = pose; window.__fl = flight }, [])
   useEffect(() => () => { paper.geometry.dispose(); material.dispose() }, [paper, material])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
-    updatePose(state.p, t)
+    state.time = t
+    updatePose(state.p, t, dt)
     deform.setTime(t)
     paper.update(pose.fold, deform)
     const g = group.current
@@ -49,6 +51,7 @@ export default function Plane() {
   return (
     <group ref={group} scale={PLANE_SCALE}>
       <mesh geometry={paper.geometry} material={material} castShadow frustumCulled={false} />
+      <FlowLines />
     </group>
   )
 }

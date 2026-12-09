@@ -93,10 +93,10 @@ export default function Wind() {
     u.uCenter.value.copy(pose.pos)
     const rel = new THREE.Vector3().subVectors(stream, vel.current)
     u.uFlow.value.copy(rel.lengthSq() > 1e-4 ? rel : new THREE.Vector3(0.2, 1, 0))
-    u.uLen.value = THREE.MathUtils.clamp(rel.length() * 0.09, 0.05, 2.6)
+    u.uLen.value = THREE.MathUtils.clamp(rel.length() * 0.09 * (1 + pose.boost * 2), 0.05, 4)
     // visible in the open air; a whisper of dust in the studio
-    const air = sstep(0.43, 0.5, state.p) * (1 - sstep(0.86, 0.93, state.p))
-    u.uAlpha.value = 0.05 + air * 0.4 * Math.min(1, 0.3 + rel.length() * 0.15)
+    const air = env.air
+    u.uAlpha.value = 0.05 + air * 0.3 * (1 - env.night * 0.7) * Math.min(1, 0.3 + rel.length() * 0.15) * (1 + pose.boost * 1.5)
     u.uColor.value.copy(env.text > 0.5 ? new THREE.Color('#ffffff') : new THREE.Color('#9a948c'))
   })
   return <mesh ref={mesh} geometry={geo} material={mat} frustumCulled={false} renderOrder={3} />

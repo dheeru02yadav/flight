@@ -75,11 +75,11 @@ function layout(mobile) {
     cluster(sm.pos.x + rx * off * side, sm.pos.y - 10 - R() * 8, sm.pos.z + rz * off * side, 14 + R() * 14, 7 + R() * 6, Math.round(22 * k))
   }
   // the sea of cloud under the glide and into the sunset
-  for (let d = 110; d < 420; d += mobile ? 9 : 6) {
+  for (let d = 110; d < 610; d += mobile ? 10 : 6.5) {
     const sm = at(d)
     const yaw = sm.yaw
     const rx = Math.cos(yaw), rz = -Math.sin(yaw)
-    const seaY = 4.5 - Math.max(0, d - 330) * 0.06
+    const seaY = 4.5 - Math.max(0, d - 330) * 0.035 - Math.max(0, d - 520) * 0.05
     for (let j = 0; j < (mobile ? 3 : 5); j++) {
       const lat = (R() - 0.5) * 260
       const fx = sm.pos.x + rx * lat + (R() - 0.5) * 8
@@ -88,7 +88,7 @@ function layout(mobile) {
     }
   }
   // a few towers near the course for parallax
-  for (let d = 160; d < 380; d += 35) {
+  for (let d = 160; d < 560; d += 38) {
     const sm = at(d)
     const side = R() < 0.5 ? -1 : 1
     const off = 40 + R() * 40
@@ -193,7 +193,7 @@ export default function Clouds() {
     // clouds drift with the side wind
     drift.current.x += dt * 0.35 * vis
     u.uDrift.value.copy(drift.current)
-    u.uLit.value.copy(env.sun).lerp(new THREE.Color('#ffffff'), 0.45)
+    u.uLit.value.copy(env.sun).lerp(new THREE.Color('#ffffff'), 0.45 - env.night * 0.25)
     u.uShade.value.copy(env.fog).lerp(env.top, 0.38).multiplyScalar(0.94)
     u.uFog.value.copy(env.fog)
     u.uFogD.value = env.fogD * 0.9

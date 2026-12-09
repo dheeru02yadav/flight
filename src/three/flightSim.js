@@ -13,12 +13,14 @@ export const REST_LIFT = 0.21 * PLANE_SCALE + 0.004 // keel height above ground 
 // course in plan view (x, z): leaves the studio, sways, comes home
 const COURSE = [
   [0, 0], [0.4, -14], [3, -40], [9, -80], [4, -125], [-8, -170], [-14, -215], [-6, -262],
-  [8, -310], [12, -355], [4, -400], [-4, -440], [-6, -478], [-5, -510], [-4.6, -540], [-4.4, -580],
+  [8, -310], [12, -355], [4, -400], [-4, -440], [-14, -485], [-18, -530], [-8, -575], [6, -620],
+  [10, -665], [6, -705], [4, -740], [3.5, -780], [3.4, -830],
 ]
 // intended height against distance flown
 const HEIGHT = [
   [0, 0], [10, 0.6], [30, 3.5], [70, 9], [120, 13], [190, 15.5], [260, 16], [320, 13],
-  [380, 9], [425, 5], [460, 1.8], [488, 0.1], [505, GROUND_Y + REST_LIFT], [600, GROUND_Y + REST_LIFT],
+  [380, 11.5], [440, 13], [520, 13.5], [600, 10], [650, 5], [685, 1.8], [712, 0.1], [728, GROUND_Y + REST_LIFT],
+  [900, GROUND_Y + REST_LIFT],
 ]
 
 const lerpTable = (tab, s) => {
@@ -51,8 +53,10 @@ export const WIND_ZONES = [
   { s: 110, side: 1.6, up: 0.5, gust: 0.6, name: 'side wind' },
   { s: 190, side: 0.7, up: 1.9, gust: 0.8, name: 'updraft' },
   { s: 290, side: -0.5, up: 1.0, gust: 0.7, name: 'thermals' },
-  { s: 390, side: -0.3, up: 0.35, gust: 0.4, name: 'thermals' },
-  { s: 460, side: 0, up: 0, gust: 0.08, name: 'evening calm' },
+  { s: 400, side: -0.3, up: 0.6, gust: 0.45, name: 'thermals' },
+  { s: 470, side: 0.4, up: 0.5, gust: 0.3, name: 'night air' },
+  { s: 600, side: 0.2, up: 0.3, gust: 0.25, name: 'night air' },
+  { s: 680, side: 0, up: 0, gust: 0.06, name: 'morning calm' },
 ]
 export function windAt(s, t, out = new THREE.Vector3()) {
   let a = WIND_ZONES[0], b = WIND_ZONES[WIND_ZONES.length - 1]
@@ -96,7 +100,7 @@ export function simulate() {
     const { wind, strength } = windAt(s, t)
     // the air mass that carries the paper: rising currents follow the course
     const hT0 = lerpTable(HEIGHT, s)
-    const carry = THREE.MathUtils.smoothstep(s, 6, 30) * (1 - THREE.MathUtils.smoothstep(s, 430, 470))
+    const carry = THREE.MathUtils.smoothstep(s, 6, 30) * (1 - THREE.MathUtils.smoothstep(s, 640, 690))
     wind.y += carry * THREE.MathUtils.clamp(1.15 + (hT0 - pos.y) * 0.45 - (vel.y - wind.y) * 0.15, -1.2, 3.4)
     // wind fades in after the push, and dies when we are near the ground
     const nearGround = THREE.MathUtils.clamp((pos.y - GROUND_Y) / 4, 0, 1)
@@ -125,7 +129,7 @@ export function simulate() {
     let aoaCmd = 0.055 + e * 0.05 + iErr * 0.035
     if (v < minSpeed) aoaCmd = Math.min(aoaCmd, 0.04 - (minSpeed - v) * 0.05) // stall protection
     // landing: nose comes up, the paper bleeds its speed
-    const flare = s > 400 ? THREE.MathUtils.clamp(1 - (pos.y - GROUND_Y) / 6, 0, 1) : 0
+    const flare = s > 610 ? THREE.MathUtils.clamp(1 - (pos.y - GROUND_Y) / 6, 0, 1) : 0
     aoaCmd += flare * 0.16
     aoaCmd = THREE.MathUtils.clamp(aoaCmd, -0.05, 0.2 + flare * 0.15)
     aoa += (aoaCmd - aoa) * Math.min(1, DT * 3)
@@ -146,12 +150,12 @@ export function simulate() {
     const CL = 0.12 + aoa * 5.2
     const liftMag = kL * v * v * CL * (grounded ? 0 : 1)
     F.addScaledVector(lift, liftMag)
-    const CD = 0.03 + 0.22 * CL * CL + (s > 400 ? 0.12 * THREE.MathUtils.smoothstep(s, 400, 480) : 0)
+    const CD = 0.03 + 0.22 * CL * CL + (s > 610 ? 0.12 * THREE.MathUtils.smoothstep(s, 610, 690) : 0)
     F.addScaledVector(fwd, -kD * v * v * CD)
 
     // ---- ground ----
     const floor = GROUND_Y + REST_LIFT
-    if (pos.y <= floor && s > 300) {
+    if (pos.y <= floor && s > 560) {
       pos.y = floor
       if (vel.y < 0) vel.y *= -0.12
       grounded = true
@@ -176,7 +180,7 @@ export function simulate() {
     const groundBlend = THREE.MathUtils.clamp(1 - (pos.y - floor) / 0.9, 0, 1)
     let pitch = Math.atan2(vel.y, Math.max(speedH, 0.3)) + aoa * 0.9
     // flare: nose comes up just before touchdown, then settles level
-    if (s > 420) pitch = pitch * (1 - groundBlend) + (grounded ? 0.0 : 0.12) * groundBlend
+    if (s > 630) pitch = pitch * (1 - groundBlend) + (grounded ? 0.0 : 0.12) * groundBlend
     pitchSm += (pitch - pitchSm) * Math.min(1, DT * 5)
 
     recAcc += DT
@@ -202,6 +206,7 @@ export function simulate() {
       }
     }
   }
+  addStunts(samples)
   // smooth heading for the camera
   const n = samples.length
   for (let i = 0; i < n; i++) {
@@ -215,6 +220,46 @@ export function simulate() {
     samples[i].yawSm = Math.atan2(sx, sz)
   }
   return { samples, duration: samples[n - 1].t, length: samples[n - 1].s, curve }
+}
+
+// STUNTS: a barrel roll after the push, a full loop in the glide.
+// Applied to the recorded flight so they scrub forwards and backwards.
+export const STUNTS = [
+  { type: 'roll', s0: 62, s1: 84, R: 0.75 },
+  { type: 'loop', s0: 205, s1: 245, R: 5.5 },
+]
+function addStunts(samples) {
+  const f = new THREE.Vector3(), r = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0)
+  samples.forEach((sm) => (sm.stunt = new THREE.Vector3()))
+  STUNTS.forEach((st) => {
+    const win = samples.filter((sm) => sm.s >= st.s0 && sm.s <= st.s1)
+    const orig = win.map((sm) => sm.pos.clone())
+    win.forEach((sm) => {
+      const t = (sm.s - st.s0) / (st.s1 - st.s0)
+      const e = t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)
+      const ph = 2 * Math.PI * e
+      f.set(-Math.sin(sm.yaw), 0, -Math.cos(sm.yaw))
+      r.set(Math.cos(sm.yaw), 0, -Math.sin(sm.yaw))
+      if (st.type === 'loop') sm.stunt.copy(up).multiplyScalar(st.R * (1 - Math.cos(ph))).addScaledVector(f, st.R * Math.sin(ph))
+      else sm.stunt.copy(r).multiplyScalar(st.R * Math.sin(ph)).addScaledVector(up, st.R * (1 - Math.cos(ph)) * 0.5)
+      sm.pos.add(sm.stunt)
+      sm.ph = ph
+    })
+    // orientation: the loop pitches all the way round, the roll rolls
+    let prevNew = null, prevOrig = null, unwrap = 0, last = null
+    win.forEach((sm, i) => {
+      const j = Math.min(i + 1, win.length - 1), k = Math.max(i - 1, 0)
+      const dn = win[j].pos.clone().sub(win[k].pos), dor = orig[j].clone().sub(orig[k])
+      f.set(-Math.sin(sm.yaw), 0, -Math.cos(sm.yaw))
+      let pNew = Math.atan2(dn.y, dn.dot(f)), pOrig = Math.atan2(dor.y, dor.dot(f))
+      if (last !== null) { while (pNew - last > Math.PI) pNew -= 2 * Math.PI; while (pNew - last < -Math.PI) pNew += 2 * Math.PI }
+      last = pNew
+      const q = new THREE.Quaternion()
+      if (st.type === 'loop') q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), pNew - pOrig)
+      else q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -sm.ph)
+      sm.quat.multiply(q)
+    })
+  })
 }
 
 // sample the recorded flight at time T (seconds of flight)
@@ -236,5 +281,6 @@ export function sampleFlight(flight, T, out) {
   out.yaw = a.yawSm + dy * k
   out.wind.lerpVectors(a.wind, b.wind, k)
   out.grounded = k < 0.5 ? a.grounded : b.grounded
+  if (out.stunt) out.stunt.lerpVectors(a.stunt, b.stunt, k)
   return out
 }
